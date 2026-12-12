@@ -1206,6 +1206,7 @@ function initPhraseAnalysis(){
 }
 function populateAnalysisPatterns(){const select=document.getElementById('analysisPatternFilter');const names=[...new Set(phraseAnalysisBank[analysisLevel].map(x=>x.analysis.name))].sort((a,b)=>a.localeCompare(b,'vi'));select.innerHTML='<option value="all">Tất cả dạng cấu trúc</option>'+names.map(n=>`<option value="${escHTML(n)}">${escHTML(n)}</option>`).join('');}
 
+
 let phraseLevel='all';
 let phrasePage=0;
 const PHRASE_PAGE_SIZE=60;
@@ -1218,16 +1219,23 @@ function renderPhrases(){
  phrasePage=Math.min(phrasePage,pages-1);
  const shown=arr.slice(phrasePage*PHRASE_PAGE_SIZE,(phrasePage+1)*PHRASE_PAGE_SIZE);
  document.getElementById('phraseCount').textContent=arr.length.toLocaleString('vi-VN')+' câu trong '+(phraseLevel==='all'?'A1–B1':phraseLevel)+' • Trang '+(phrasePage+1)+'/'+pages+'. Nội dung được liệt kê ngay trong website.';
- document.getElementById('phraseList').innerHTML=shown.map((x,i)=>'<article class="phrase-card"><div class="phrase-top"><span class="pill '+x.level.toLowerCase()+'">'+x.level+' • '+x.topic+'</span><div class="phrase-tools"><button class="icon-btn" onclick="speak(\''+x.cn.replace(/'/g,"\\'")+'\')">🔊</button><button class="icon-btn" onclick="copyText(\''+x.cn.replace(/'/g,"\\'")+'\')">Sao chép</button></div></div><div class="phrase-cn">'+x.cn+'</div><div class="phrase-py">'+x.py+'</div><div class="phrase-vi">'+x.vi+'</div><div class="phrase-serial">Câu '+(phrasePage*PHRASE_PAGE_SIZE+i+1)+' / '+arr.length+'</div></article>').join('')||'<div class="empty">Không tìm thấy câu phù hợp.</div>';
- document.getElementById('phrasePagination').innerHTML=pages>1?'<button class="btn ghost" '+(phrasePage===0?'disabled':'')+' onclick="changePhrasePage(-1)">← Trang trước</button><span>Trang '+(phrasePage+1)+' / '+pages+'</span><button class="btn primary" '+(phrasePage>=pages-1?'disabled':'')+' onclick="changePhrasePage(1)">Trang sau →</button>':'';
+ const list=document.getElementById('phraseList');
+ list.innerHTML=shown.map((x,i)=>'<article class="phrase-card"><div class="phrase-top"><span class="pill '+x.level.toLowerCase()+'">'+x.level+' • '+x.topic+'</span><div class="phrase-tools"><button class="icon-btn" data-phrase-speak="'+i+'">🔊</button><button class="icon-btn" data-phrase-copy="'+i+'">Sao chép</button></div></div><div class="phrase-cn">'+x.cn+'</div><div class="phrase-py">'+x.py+'</div><div class="phrase-vi">'+x.vi+'</div><div class="phrase-serial">Câu '+(phrasePage*PHRASE_PAGE_SIZE+i+1)+' / '+arr.length+'</div></article>').join('')||'<div class="empty">Không tìm thấy câu phù hợp.</div>';
+ list.querySelectorAll('[data-phrase-speak]').forEach(function(btn){btn.addEventListener('click',function(){const x=shown[Number(btn.dataset.phraseSpeak)];if(x)speak(x.cn);});});
+ list.querySelectorAll('[data-phrase-copy]').forEach(function(btn){btn.addEventListener('click',function(){const x=shown[Number(btn.dataset.phraseCopy)];if(x)copyText(x.cn);});});
+ const pager=document.getElementById('phrasePagination');
+ pager.innerHTML=pages>1?'<button class="btn ghost" id="phrasePrev" '+(phrasePage===0?'disabled':'')+'>← Trang trước</button><span>Trang '+(phrasePage+1)+' / '+pages+'</span><button class="btn primary" id="phraseNext" '+(phrasePage>=pages-1?'disabled':'')+'>Trang sau →</button>':'';
+ const prev=document.getElementById('phrasePrev'),next=document.getElementById('phraseNext');
+ if(prev)prev.addEventListener('click',function(){changePhrasePage(-1);});
+ if(next)next.addEventListener('click',function(){changePhrasePage(1);});
 }
 function changePhrasePage(step){phrasePage=Math.max(0,phrasePage+step);renderPhrases();document.getElementById('phraseList').scrollIntoView({behavior:'smooth',block:'start'});}
 function initPhrases(){
  const topics=[...new Set(flattenExpandedPhrases().map(x=>x.topic))].sort();
  document.getElementById('phraseTopic').innerHTML='<option value="all">Mọi chủ đề</option>'+topics.map(x=>'<option>'+x+'</option>').join('');
- document.querySelectorAll('#phraseTabs .tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('#phraseTabs .tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');phraseLevel=b.dataset.level;phrasePage=0;renderPhrases()});
- document.getElementById('phraseSearch').oninput=()=>{phrasePage=0;renderPhrases()};
- document.getElementById('phraseTopic').onchange=()=>{phrasePage=0;renderPhrases()};
+ document.querySelectorAll('#phraseTabs .tab').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#phraseTabs .tab').forEach(function(x){x.classList.remove('active');});b.classList.add('active');phraseLevel=b.dataset.level;phrasePage=0;renderPhrases();});});
+ document.getElementById('phraseSearch').addEventListener('input',function(){phrasePage=0;renderPhrases();});
+ document.getElementById('phraseTopic').addEventListener('change',function(){phrasePage=0;renderPhrases();});
  renderPhrases();
 }
 
